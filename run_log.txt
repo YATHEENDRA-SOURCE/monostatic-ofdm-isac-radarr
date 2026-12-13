@@ -1,0 +1,270 @@
+========================================================================================
+               MONOSTATIC OFDM-ISAC RADAR, FINAL REPORT SIMULATION SUITE                
+            Gurijala Yatheendra Reddy (26210053), Venkata Sai Ram (26210177)            
+                    Monte Carlo trials per point: 1000, CPU cores: 1                    
+========================================================================================
+
+========================================================================================
+E0  WAVEFORM DESIGN FROM THE SENSING REQUIREMENT
+========================================================================================
+
+  Sensing requirement:
+    Operating range       : 2 to 75 m
+    Radial speed          : +/-30 m/s (108 km/h)
+    Range resolution      : <= 0.30 m
+    Velocity resolution   : <= 3.00 m/s
+    Carrier               : 77 GHz
+    ICI SIR floor         : >= 20 dB -> eta = 5 %
+    (exact eta for 20 dB SIR = 5.50 %)
+
+  Derivation:
+    C1 range resolution         B >= 499.7 MHz                B = 500 MHz
+    C2 echo inside CP           T_cp >= 500.3 ns              T_cp = 251 samples = 502 ns
+    C3 ICI budget               df >= 308.2 kHz               (eta = 5 %, f_D,max = 15.41 kHz)
+    df choice (max data rate)   N <= B/df_min = 1622.3        N = 1600, df = 312.50 kHz
+    C5 unambiguous velocity     T_sym <= 32.45 us             T_sym = 3.702 us
+    C4 velocity resolution      M >= 175.3                    M = 176
+
+  Verification:
+    C1 range resolution (m)             0.2998 <= 0.3000    [PASS]
+    C2 range inside CP (m)             75.2479 >= 75.0000   [PASS]
+    C3 ICI ratio                        0.0493 <= 0.0500    [PASS]
+    C4 velocity resolution (m/s)        2.9878 <= 3.0000    [PASS]
+    C5 unambiguous velocity (m/s)     262.9260 >= 30.0000   [PASS]
+
+  CP ratio T_cp/T = 0.1569 (closed-form minimum 0.1542), overhead 13.6 %
+  All constraints satisfied: True
+
+  --- Waveform: 77 GHz (derived) ---
+    Carrier frequency f_c     : 77.00 GHz
+    Wavelength lambda         : 3.893 mm
+    Bandwidth B               : 500.0 MHz
+    Subcarriers N             : 1600
+    Symbols per frame M       : 176
+    Subcarrier spacing df     : 312.50 kHz
+    Useful symbol T           : 3.200 us
+    Cyclic prefix T_cp        : 0.502 us (251 samples, T_cp/T = 0.157)
+    CP overhead T_cp/T_sym    : 13.6 %
+    Symbol period T_sym       : 3.702 us
+    Frame T_frame             : 0.6516 ms
+    Range resolution          : 0.300 m
+    Max range (CP)            : 75.25 m
+    Velocity resolution       : 2.988 m/s
+    Unambiguous velocity      : +/-262.9 m/s
+  largest R_max at v_max = 30 m/s with 5G NR normal CP (7 %) :   34.0 m
+  largest R_max at v_max = 30 m/s with T/4                   :  121.6 m
+  [figure] figures/fig01_design.png
+
+========================================================================================
+E1  ROAD SCENE: RADAR EQUATION, CA-CFAR, SUB-BIN REFINEMENT
+========================================================================================
+  link budget: Pt = 13.0 dBm, G = 20.0 dBi (Tx and Rx), NF = 12.0 dB, T0 = 290.0 K
+    largest f_D/df = 2.47 %
+    all targets inside the unambiguous limits
+  CA-CFAR: N_ref = 264, P_fa = 1e-6, alpha = 11.52 dB;  coherent gain MN = 54.5 dB
+
+  target             RCS  SNR/elem          true R,v            estimate  |eR| cm  |ev| m/s
+  oncoming car      10.0      6.1 dB    18.50,  -8.00     18.500,  -7.998    0.012    0.0022
+  lead car          10.0     -4.9 dB    35.00, +15.00     35.001, +14.996    0.097    0.0040
+  stationary car    10.0    -11.1 dB    50.00,  +0.00     50.002,  +0.012    0.204    0.0125
+  pedestrian         1.0    -24.9 dB    62.00,  -1.50     62.010,  -1.362    1.035    0.1383
+
+  false alarms: 0
+  RMSE with interpolation   : 0.530 cm, 0.0695 m/s
+  RMSE grid only (no interp): 6.557 cm, 0.2670 m/s
+  padded bin sizes: 0.1499 m, 1.4939 m/s
+  [figure] figures/fig02_grids.png
+  [figure] figures/fig03_scene_rdm.png
+
+========================================================================================
+E2  WINDOWING: SIDELOBES, MAINLOBE WIDTH, MASKING
+========================================================================================
+  rect      first null 1.00 dR  PSLR =  13.2 dB  -3 dB width =  26.6 cm = 0.89 dR (Harris 0.89)  weak: MASKED, false alarms 0
+  hamming   first null 2.00 dR  PSLR =  42.8 dB  -3 dB width =  39.0 cm = 1.30 dR (Harris 1.30)  weak: detected, false alarms 0
+  hann      first null 2.00 dR  PSLR =  31.5 dB  -3 dB width =  43.1 cm = 1.44 dR (Harris 1.44)  weak: detected, false alarms 0
+  blackman  first null 3.00 dR  PSLR =  58.1 dB  -3 dB width =  49.3 cm = 1.64 dR (Harris 1.68)  weak: detected, false alarms 0
+  [figure] figures/fig05_windows.png
+
+========================================================================================
+E6  TIME-DOMAIN CHECK OF THE DOPPLER AND CYCLIC-PREFIX ASSUMPTIONS
+========================================================================================
+  f_D/df =   2.0 %   SIR_ICI sim  28.79 dB   theory  28.80 dB
+  f_D/df =   4.0 %   SIR_ICI sim  22.76 dB   theory  22.77 dB
+  f_D/df =   6.0 %   SIR_ICI sim  19.22 dB   theory  19.23 dB
+  f_D/df =   8.0 %   SIR_ICI sim  16.70 dB   theory  16.71 dB
+  f_D/df =  10.0 %   SIR_ICI sim  14.73 dB   theory  14.74 dB
+  f_D/df =  12.0 %   SIR_ICI sim  13.11 dB   theory  13.12 dB
+  f_D/df =  14.0 %   SIR_ICI sim  11.73 dB   theory  11.74 dB
+  f_D/df =  16.0 %   SIR_ICI sim  10.51 dB   theory  10.52 dB
+  f_D/df =  18.0 %   SIR_ICI sim   9.43 dB   theory   9.44 dB
+  f_D/df =  20.0 %   SIR_ICI sim   8.45 dB   theory   8.46 dB
+  f_D/df =  22.0 %   SIR_ICI sim   7.54 dB   theory   7.55 dB
+  f_D/df =  24.0 %   SIR_ICI sim   6.70 dB   theory   6.71 dB
+  f_D/df =  26.0 %   SIR_ICI sim   5.92 dB   theory   5.93 dB
+  f_D/df =  28.0 %   SIR_ICI sim   5.17 dB   theory   5.18 dB
+  f_D/df =  30.0 %   SIR_ICI sim   4.46 dB   theory   4.47 dB
+  R =    40 m   SIR_ISI sim  300.00 dB   theory     inf dB   estimated R =   40.000 m
+  R =    50 m   SIR_ISI sim  300.00 dB   theory     inf dB   estimated R =   50.000 m
+  R =    60 m   SIR_ISI sim  300.00 dB   theory     inf dB   estimated R =   60.000 m
+  R =    70 m   SIR_ISI sim  300.00 dB   theory     inf dB   estimated R =   70.000 m
+  R =    80 m   SIR_ISI sim   16.97 dB   theory   16.97 dB   estimated R =   80.000 m
+  R =    90 m   SIR_ISI sim   11.83 dB   theory   11.91 dB   estimated R =   90.000 m
+  R =   100 m   SIR_ISI sim    9.48 dB   theory    9.52 dB   estimated R =  100.000 m
+  R =   110 m   SIR_ISI sim    7.88 dB   theory    7.90 dB   estimated R =  110.000 m
+  R =   120 m   SIR_ISI sim    6.60 dB   theory    6.65 dB   estimated R =  120.000 m
+  R =   130 m   SIR_ISI sim    5.60 dB   theory    5.62 dB   estimated R =  130.000 m
+  R =   140 m   SIR_ISI sim    4.71 dB   theory    4.73 dB   estimated R =  140.000 m
+  R =   150 m   SIR_ISI sim    3.91 dB   theory    3.94 dB   estimated R =  150.000 m
+  R =   160 m   SIR_ISI sim    3.21 dB   theory    3.23 dB   estimated R =  160.000 m
+  R =   170 m   SIR_ISI sim    2.55 dB   theory    2.57 dB   estimated R =  170.000 m
+  R =   180 m   SIR_ISI sim    1.94 dB   theory    1.96 dB   estimated R =  180.000 m
+  R =   190 m   SIR_ISI sim    1.37 dB   theory    1.38 dB   estimated R =  190.000 m
+  R =   200 m   SIR_ISI sim    0.80 dB   theory    0.83 dB   estimated R =  200.000 m
+  [figure] figures/fig09_timedomain.png
+
+========================================================================================
+E7  COMMUNICATION: ACHIEVABLE DATA RATE
+========================================================================================
+  V2V tapped delay line, excess delay up to 400 ns, link SNR 20 dB, relative speed 30 m/s
+  df =   100.0 kHz   rate (T_cp = 502 ns) =  2.587 Gbit/s   rate (T_cp = T/4) =  2.174 Gbit/s
+  df =   125.0 kHz   rate (T_cp = 502 ns) =  2.708 Gbit/s   rate (T_cp = T/4) =  2.306 Gbit/s
+  df =   156.2 kHz   rate (T_cp = 502 ns) =  2.774 Gbit/s   rate (T_cp = T/4) =  2.403 Gbit/s
+  df =   200.0 kHz   rate (T_cp = 502 ns) =  2.793 Gbit/s   rate (T_cp = T/4) =  2.469 Gbit/s
+  df =   250.0 kHz   rate (T_cp = 502 ns) =  2.771 Gbit/s   rate (T_cp = T/4) =  2.504 Gbit/s
+  df =   312.5 kHz   rate (T_cp = 502 ns) =  2.711 Gbit/s   rate (T_cp = T/4) =  2.517 Gbit/s
+  df =   400.0 kHz   rate (T_cp = 502 ns) =  2.621 Gbit/s   rate (T_cp = T/4) =  2.524 Gbit/s
+  df =   500.0 kHz   rate (T_cp = 502 ns) =  2.518 Gbit/s   rate (T_cp = T/4) =  2.520 Gbit/s
+  df =   625.0 kHz   rate (T_cp = 502 ns) =  2.398 Gbit/s   rate (T_cp = T/4) =  2.517 Gbit/s
+  df =   800.0 kHz   rate (T_cp = 502 ns) =  2.244 Gbit/s   rate (T_cp = T/4) =  2.436 Gbit/s
+  df =  1000.0 kHz   rate (T_cp = 502 ns) =  2.095 Gbit/s   rate (T_cp = T/4) =  2.305 Gbit/s
+  T_cp =     0 ns  (R_max =    0.0 m)   rate =  2.198 Gbit/s
+  T_cp =    50 ns  (R_max =    7.5 m)   rate =  2.439 Gbit/s
+  T_cp =   100 ns  (R_max =   15.0 m)   rate =  2.612 Gbit/s
+  T_cp =   150 ns  (R_max =   22.5 m)   rate =  2.769 Gbit/s
+  T_cp =   200 ns  (R_max =   30.0 m)   rate =  2.793 Gbit/s
+  T_cp =   250 ns  (R_max =   37.5 m)   rate =  2.826 Gbit/s
+  T_cp =   300 ns  (R_max =   45.0 m)   rate =  2.826 Gbit/s
+  T_cp =   350 ns  (R_max =   52.5 m)   rate =  2.806 Gbit/s
+  T_cp =   400 ns  (R_max =   60.0 m)   rate =  2.785 Gbit/s
+  T_cp =   450 ns  (R_max =   67.5 m)   rate =  2.748 Gbit/s
+  T_cp =   500 ns  (R_max =   74.9 m)   rate =  2.712 Gbit/s
+  T_cp =   550 ns  (R_max =   82.4 m)   rate =  2.678 Gbit/s
+  T_cp =   600 ns  (R_max =   89.9 m)   rate =  2.644 Gbit/s
+  T_cp =   650 ns  (R_max =   97.4 m)   rate =  2.611 Gbit/s
+  T_cp =   700 ns  (R_max =  104.9 m)   rate =  2.579 Gbit/s
+  T_cp =   750 ns  (R_max =  112.4 m)   rate =  2.547 Gbit/s
+  T_cp =   800 ns  (R_max =  119.9 m)   rate =  2.517 Gbit/s
+  T_cp =   850 ns  (R_max =  127.4 m)   rate =  2.487 Gbit/s
+  T_cp =   900 ns  (R_max =  134.9 m)   rate =  2.458 Gbit/s
+  T_cp =   950 ns  (R_max =  142.4 m)   rate =  2.429 Gbit/s
+  T_cp =  1000 ns  (R_max =  149.9 m)   rate =  2.402 Gbit/s
+  at the chosen df: rate 2.711 Gbit/s with the derived CP vs 2.517 with T/4 (7.7 % more)
+  [figure] figures/fig10_rate.png
+
+========================================================================================
+E8  77 GHz AGAINST 5.9 GHz IEEE 802.11p
+========================================================================================
+  77 GHz, 500 MHz   dR =   0.30 m  dv =   2.99 m/s  R_cp =   75.2 m  resolved: True
+  5.9 GHz, 10 MHz   dR =  14.99 m  dv =  12.41 m/s  R_cp =  239.8 m  resolved: False
+  [figure] figures/fig04_bands.png
+
+========================================================================================
+E3  CA-CFAR: FALSE-ALARM AND DETECTION PROBABILITY
+========================================================================================
+  166 noise-only frames, 4.67e+07 cells, guard (2,3), training (4,8), N_ref = 264
+    design P_fa = 1e-02   measured = 1.10e-02   (512614 exceedances)
+    design P_fa = 1e-03   measured = 1.23e-03   (57338 exceedances)
+    design P_fa = 1e-04   measured = 1.47e-04   (6856 exceedances)
+    design P_fa = 1e-05   measured = 1.72e-05   (803 exceedances)
+    design P_fa = 1e-06   measured = 2.12e-06   (99 exceedances)
+
+  P_d over 500 trials per point (random R, v):
+    SNR = -50.0 dB  CA-CFAR 1e-4: 0.004  ideal 1e-4: 0.000  CA-CFAR 1e-6: 0.000  ideal 1e-6: 0.000
+    SNR = -48.0 dB  CA-CFAR 1e-4: 0.024  ideal 1e-4: 0.018  CA-CFAR 1e-6: 0.000  ideal 1e-6: 0.000
+    SNR = -46.0 dB  CA-CFAR 1e-4: 0.028  ideal 1e-4: 0.036  CA-CFAR 1e-6: 0.002  ideal 1e-6: 0.004
+    SNR = -44.0 dB  CA-CFAR 1e-4: 0.126  ideal 1e-4: 0.120  CA-CFAR 1e-6: 0.004  ideal 1e-6: 0.002
+    SNR = -42.0 dB  CA-CFAR 1e-4: 0.296  ideal 1e-4: 0.296  CA-CFAR 1e-6: 0.070  ideal 1e-6: 0.066
+    SNR = -40.0 dB  CA-CFAR 1e-4: 0.652  ideal 1e-4: 0.666  CA-CFAR 1e-6: 0.260  ideal 1e-6: 0.260
+    SNR = -38.0 dB  CA-CFAR 1e-4: 0.942  ideal 1e-4: 0.944  CA-CFAR 1e-6: 0.696  ideal 1e-6: 0.712
+    SNR = -36.0 dB  CA-CFAR 1e-4: 0.996  ideal 1e-4: 0.998  CA-CFAR 1e-6: 0.970  ideal 1e-6: 0.976
+    SNR = -34.0 dB  CA-CFAR 1e-4: 1.000  ideal 1e-4: 1.000  CA-CFAR 1e-6: 0.994  ideal 1e-6: 0.998
+    SNR = -32.0 dB  CA-CFAR 1e-4: 1.000  ideal 1e-4: 1.000  CA-CFAR 1e-6: 1.000  ideal 1e-6: 1.000
+    SNR = -30.0 dB  CA-CFAR 1e-4: 1.000  ideal 1e-4: 1.000  CA-CFAR 1e-6: 1.000  ideal 1e-6: 1.000
+  P_d = 0.5 at P_fa=1e-4: CFAR -40.85 dB, ideal -40.90 dB, CFAR loss 0.04 dB
+  P_d = 0.5 at P_fa=1e-6: CFAR -38.90 dB, ideal -38.94 dB, CFAR loss 0.04 dB
+  compute time 155 s
+  [figure] figures/fig06_cfar.png
+
+========================================================================================
+E4  MONTE CARLO ACCURACY AGAINST THE CRAMER-RAO LOWER BOUND
+========================================================================================
+  1000 trials per SNR point; target R ~ U(10,70) m, v ~ U(-25,25) m/s
+  predicted Hann efficiency loss: range 5.49 dB, velocity 5.54 dB
+
+    SNR | Hann R cm rect R cm  CRLB cm |   Hann v   rect v   CRLB v | bias R cm | fail H/R
+    -45 |    7.9211    3.7938   3.9165 |  0.68185  0.41597  0.39033 |   -3.9826 | 971/863
+    -40 |    4.4541    2.3024   2.2024 |  0.42626  0.23343  0.21950 |   -0.1572 | 478/200
+    -35 |    2.4322    1.2907   1.2385 |  0.23170  0.12441  0.12343 |    0.0424 | 1/0
+    -30 |    1.3119    0.6943   0.6965 |  0.13333  0.07029  0.06941 |   -0.0166 | 0/0
+    -25 |    0.7366    0.3939   0.3917 |  0.07483  0.03968  0.03903 |   -0.0231 | 0/0
+    -20 |    0.4154    0.2172   0.2202 |  0.04100  0.02173  0.02195 |   -0.0015 | 0/0
+    -15 |    0.2399    0.1241   0.1239 |  0.02250  0.01178  0.01234 |    0.0033 | 0/0
+    -10 |    0.1319    0.0701   0.0696 |  0.01308  0.00737  0.00694 |   -0.0020 | 0/0
+     -5 |    0.0730    0.0391   0.0392 |  0.00791  0.00392  0.00390 |    0.0009 | 0/0
+      0 |    0.0412    0.0219   0.0220 |  0.00414  0.00217  0.00220 |   -0.0007 | 0/0
+      5 |    0.0230    0.0120   0.0124 |  0.00234  0.00124  0.00123 |    0.0002 | 0/0
+  measured hann gap to CRLB (-35..-10 dB): range 5.61 dB, velocity 5.49 dB
+  measured rect gap to CRLB (-35..-10 dB): range 0.06 dB, velocity 0.06 dB
+  Hann, single parabolic step, RMSE at 5 dB: 0.0416 cm, 0.00434 m/s (iterated: 0.0230 cm, 0.00234 m/s)
+  grid-only RMSE at 5 dB: 4.30 cm, 0.428 m/s  (bin/sqrt(12) = 4.33 cm, 0.431 m/s)
+  compute time 575 s (52.2 ms per trial, two windows)
+  [figure] figures/fig07_crlb.png
+
+========================================================================================
+E5  PAYLOAD: QPSK AGAINST 16-QAM, DIVISION / MATCHED / LMMSE
+========================================================================================
+  1000 trials per point;  predicted division penalty for 16-QAM = 10log10 E[1/|X|^2] = 2.76 dB
+    SNR   QPSK (all methods)     16-QAM, division   16-QAM, matched fi        16-QAM, LMMSE   (range RMSE, cm)
+    -40               4.2925               5.8932               4.1814               4.1814   fails 505/881/480/480
+    -35               2.3692               3.3745               2.4244               2.4244   fails 0/115/0/0
+    -30               1.2698               1.8513               1.3100               1.3100   fails 0/0/0/0
+    -25               0.7491               1.0330               0.7400               0.7401   fails 0/0/0/0
+    -20               0.4014               0.5851               0.4154               0.4154   fails 0/0/0/0
+    -15               0.2330               0.3256               0.2400               0.2402   fails 0/0/0/0
+    -10               0.1253               0.1846               0.1361               0.1363   fails 0/0/0/0
+     -5               0.0744               0.1020               0.0746               0.0749   fails 0/0/0/0
+      0               0.0419               0.0561               0.0420               0.0432   fails 0/0/0/0
+      5               0.0228               0.0310               0.0225               0.0245   fails 0/0/0/0
+     10               0.0130               0.0182               0.0133               0.0161   fails 0/0/0/0
+     15               0.0076               0.0100               0.0071               0.0095   fails 0/0/0/0
+     20               0.0042               0.0055               0.0041               0.0054   fails 0/0/0/0
+  matched-filter self-noise (|X|^2 - 1) H is real and in phase with the signal,
+  so to first order it does not move the estimate; it raises the map floor:
+  16-QAM, division         penalty vs QPSK:  3.12 dB at -30..-10 dB,  2.31 dB at +20 dB
+  16-QAM, matched filter   penalty vs QPSK:  0.29 dB at -30..-10 dB, -0.28 dB at +20 dB
+  16-QAM, LMMSE            penalty vs QPSK:  0.29 dB at -30..-10 dB,  2.17 dB at +20 dB
+  noise-free 16-QAM floor, 16-QAM, division        :  -188.1 dB below the peak
+  noise-free 16-QAM floor, 16-QAM, matched filter  :   -55.2 dB below the peak
+  noise-free 16-QAM floor, 16-QAM, LMMSE           :   -85.4 dB below the peak
+  predicted matched-filter floor kappa sum(w^2)/(sum w)^2 = -55.9 dB
+  PAPR qpsk  (per symbol, 4x oversampled): mean 9.52 dB, 99th pct 10.75 dB, max 11.12 dB
+  PAPR 16qam (per symbol, 4x oversampled): mean 9.40 dB, 99th pct 11.04 dB, max 11.55 dB
+  compute time 1270 s
+  [figure] figures/fig08_payload.png
+
+========================================================================================
+E9  ESTIMATOR EFFICIENCY OF FOUR WINDOWS (PREDICTED AND MEASURED)
+========================================================================================
+  1000 trials at each of SNR = [-30.0, -20.0, -10.0] dB, same noise for all windows
+  rect      predicted  0.00 / -0.00 dB   measured  0.03 /  0.12 dB   (range / velocity)
+  hamming   predicted  3.53 /  3.54 dB   measured  3.57 /  3.68 dB   (range / velocity)
+  hann      predicted  5.49 /  5.54 dB   measured  5.54 /  5.63 dB   (range / velocity)
+  blackman  predicted  7.37 /  7.42 dB   measured  7.42 /  7.46 dB   (range / velocity)
+  compute time 187 s
+  [figure] figures/fig_window_eff.png
+
+========================================================================================
+ALL EXPERIMENTS COMPLETE: wall time 10 s, Monte Carlo compute time 2000 s
+(cached Monte Carlo jobs in results/cache/ are reused; delete that folder to recompute)
+========================================================================================
+  figures: figures/    numbers: results/results.json    log: results/run_log.txt
